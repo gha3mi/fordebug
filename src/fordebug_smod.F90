@@ -5,7 +5,7 @@ submodule(fordebug) fordebug_smod
    interface
       !===============================================================================
       !> author: Seyed Ali Ghasemi
-#ifndef NOPURE_DEBUG
+#if !defined(NOPURE_DEBUG)
       pure subroutine impure_write(&
 #else
       impure subroutine impure_write(&
@@ -51,7 +51,7 @@ submodule(fordebug) fordebug_smod
 
       !===============================================================================
       !> author: Seyed Ali Ghasemi
-#ifndef NOPURE_DEBUG
+#if !defined(NOPURE_DEBUG)
       pure subroutine impure_timer_start(t)
 #else
       impure subroutine impure_timer_start(t)
@@ -65,7 +65,7 @@ submodule(fordebug) fordebug_smod
 
       !===============================================================================
       !> author: Seyed Ali Ghasemi
-#ifndef NOPURE_DEBUG
+#if !defined(NOPURE_DEBUG)
       pure subroutine impure_timer_stop(t, message)
 #else
       impure subroutine impure_timer_stop(t, message)

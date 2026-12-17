@@ -1,5 +1,5 @@
 program simple
-   use fordebug, only: debug, debug_loc
+   use fordebug, only: debug, debug_loc, debug_info, debug_warning, debug_error
    implicit none
 
    type(debug) :: err
@@ -9,7 +9,7 @@ program simple
 
    ! Info: starting a numerical solve
    call err%set(&
-      severity   = 3, &
+      severity   = debug_info, &
       code       = 10, &
       category   = "initialization", &
       message    = "Starting Cholesky factorization", &
@@ -19,7 +19,7 @@ program simple
 
    ! Warning: potential numerical issue
    call err%set(&
-      severity   = 2, &
+      severity   = debug_warning, &
       code       = 20, &
       category   = "numerical-warning", &
       message    = "Matrix is not positive definite", &
@@ -29,7 +29,7 @@ program simple
 
    ! Error: hard failure
    call err%set(&
-      severity   = 1, &
+      severity   = debug_error, &
       code       = 30, &
       category   = "arithmetic-error", &
       message    = "Division by zero detected in pivot step", &
