@@ -18,61 +18,13 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     name: ${{ matrix.os }}_${{ matrix.compiler }}_fpm
     runs-on: ${{ matrix.os }}
-    env:
-      FPM_FFLAGS: -DFOR_DEBUG ${{ matrix.flags }}
     strategy:
       fail-fast: false
       matrix:
         include:
         - {os: ubuntu-latest,  compiler: gfortran }
         - {os: ubuntu-latest,  compiler: ifx      }
-        # Flang 23 ships intrinsic modules in the target-specific runtime package.
-        - &linux-flang {os: ubuntu-latest, compiler: flang-new, packages: flang-rt_linux-64, flags: --target=x86_64-unknown-linux-gnu}
-        - {os: ubuntu-latest,  compiler: nvfortran}
-        - {os: windows-latest, compiler: gfortran }
-        - {os: windows-latest, compiler: ifx,      fpm-version: "0.12.0"}
-        - {os: windows-latest, compiler: flang-new}
-        - {os: macos-latest,   compiler: gfortran }
-
-    steps:
-      - name: Setup Fortran
-        uses: gha3mi/setup-fortran-conda@latest
-        with:
-          compiler: ${{ matrix.compiler }}
-          extra-packages: ${{ matrix.packages }}
-          fpm-version: ${{ matrix.fpm-version }}
-
-      - name: fpm test (debug)
-        if: always()
-        run: fpm test --compiler ${{ env.FPM_FC }} --profile debug --verbose
-
-      - name: fpm test (release)
-        if: always()
-        env:
-          FPM_FFLAGS: ${{ matrix.flags }}  # Exercise the build without FOR_DEBUG.
-        run: fpm test --compiler ${{ env.FPM_FC }} --profile release --verbose
-
-      - name: fpm example (debug)
-        if: always()
-        run: fpm run --example --all --compiler ${{ env.FPM_FC }} --profile debug --verbose
-
-      - name: fpm example (release)
-        if: always()
-        run: fpm run --example --all --compiler ${{ env.FPM_FC }} --profile release --verbose
-
-  test_cmake:
-    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
-    name: ${{ matrix.os }}_${{ matrix.compiler }}_cmake
-    runs-on: ${{ matrix.os }}
-    env:
-      FFLAGS: -DFOR_DEBUG ${{ matrix.flags }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - {os: ubuntu-latest,  compiler: gfortran }
-        - {os: ubuntu-latest,  compiler: ifx      }
-        - *linux-flang
+        - {os: ubuntu-latest,  compiler: flang-new}
         - {os: ubuntu-latest,  compiler: nvfortran}
         - {os: windows-latest, compiler: gfortran }
         - {os: windows-latest, compiler: ifx      }
@@ -84,7 +36,47 @@ jobs:
         uses: gha3mi/setup-fortran-conda@latest
         with:
           compiler: ${{ matrix.compiler }}
-          extra-packages: ${{ matrix.packages }}
+
+      - name: fpm test (debug)
+        if: always()
+        run: fpm test --compiler ${{ env.FPM_FC }} --profile debug --flag "-DFOR_DEBUG" --verbose
+
+      - name: fpm test (release)
+        if: always()
+        run: fpm test --compiler ${{ env.FPM_FC }} --profile release --verbose
+
+      - name: fpm example (debug)
+        if: always()
+        run: fpm run --example --all --compiler ${{ env.FPM_FC }} --profile debug --flag "-DFOR_DEBUG" --verbose
+
+      - name: fpm example (release)
+        if: always()
+        run: fpm run --example --all --compiler ${{ env.FPM_FC }} --profile release --flag "-DFOR_DEBUG" --verbose
+
+  test_cmake:
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+    name: ${{ matrix.os }}_${{ matrix.compiler }}_cmake
+    runs-on: ${{ matrix.os }}
+    env:
+      FFLAGS: -DFOR_DEBUG
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {os: ubuntu-latest,  compiler: gfortran }
+        - {os: ubuntu-latest,  compiler: ifx      }
+        - {os: ubuntu-latest,  compiler: flang-new}
+        - {os: ubuntu-latest,  compiler: nvfortran}
+        - {os: windows-latest, compiler: gfortran }
+        - {os: windows-latest, compiler: ifx      }
+        - {os: windows-latest, compiler: flang-new}
+        - {os: macos-latest,   compiler: gfortran }
+
+    steps:
+      - name: Setup Fortran
+        uses: gha3mi/setup-fortran-conda@latest
+        with:
+          compiler: ${{ matrix.compiler }}
 
       - name: cmake test (debug)
         if: always()
