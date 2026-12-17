@@ -102,43 +102,67 @@
 <a href="https://github.com/gha3mi/fordebug/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/gha3mi/fordebug?color=green"></a></p>
 <p><strong>ForDebug</strong>: A Fortran library designed for debugging Fortran code, especially within pure procedures.</p>
 <h2>fpm dependency</h2>
-<p>If you want to use <code>ForDebug</code> as a dependency in your own fpm project,
-you can easily include it by adding the following line to your <code>fpm.toml</code> file:</p>
+<p>Enable <code>FOR_DEBUG</code> on the dependency in your project's <code>fpm.toml</code> to record diagnostics.</p>
 <div class="codehilite"><pre><span></span><code><span class="k">[dependencies]</span>
-<span class="n">fordebug</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">git</span><span class="p">=</span><span class="s2">&quot;https://github.com/gha3mi/fordebug.git&quot;</span><span class="p">}</span>
+<span class="n">fordebug</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">git</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"https://github.com/gha3mi/fordebug.git"</span><span class="p">,</span><span class="w"> </span><span class="n">preprocess</span><span class="p">.</span><span class="n">cpp</span><span class="p">.</span><span class="n">macros</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"FOR_DEBUG"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 
 <h2>Usage</h2>
-<h3>Error / Warning / Info Control</h3>
-<div class="codehilite"><pre><span></span><code><span class="k">use </span><span class="n">fordebug</span><span class="p">,</span><span class="w"> </span><span class="k">only</span><span class="p">:</span><span class="w"> </span><span class="n">debug</span>
+<h3>Reading diagnostics</h3>
+<div class="codehilite"><pre><span></span><code><span class="k">use </span><span class="n">fordebug</span><span class="p">,</span><span class="w"> </span><span class="k">only</span><span class="p">:</span><span class="w"> </span><span class="n">debug</span><span class="p">,</span><span class="w"> </span><span class="n">debug_error</span>
+<span class="k">implicit none</span>
 
 <span class="k">type</span><span class="p">(</span><span class="n">debug</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">err</span>
 
 <span class="k">call </span><span class="n">err</span><span class="p">%</span><span class="n">set</span><span class="p">(&amp;</span>
-<span class="w">  </span><span class="n">severity</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="w">  </span><span class="n">severity</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">debug_error</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
 <span class="w">  </span><span class="n">code</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
-<span class="w">  </span><span class="n">category</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;math&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
-<span class="w">  </span><span class="n">message</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;division by zero&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
-<span class="w">  </span><span class="n">location</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">my_module</span><span class="p">.</span><span class="n">f90</span><span class="p">:</span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
-<span class="w">  </span><span class="n">suggestion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Check denominator for zero.&quot;</span><span class="w"> </span><span class="p">)</span>
+<span class="w">  </span><span class="n">category</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"math"</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="w">  </span><span class="n">message</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"division by zero"</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="w">  </span><span class="n">location</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_module.f90:11"</span><span class="p">,</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="w">  </span><span class="n">suggestion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Check denominator for zero."</span><span class="w"> </span><span class="p">)</span>
 
-<span class="k">call </span><span class="n">err</span><span class="p">%</span><span class="k">print</span><span class="p">()</span>
-
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">err</span><span class="p">%</span><span class="n">has_error</span><span class="p">())</span><span class="w"> </span><span class="k">print</span><span class="w"> </span><span class="s1">'(a)'</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="p">%</span><span class="k">format</span><span class="p">()</span>
 <span class="k">call </span><span class="n">err</span><span class="p">%</span><span class="n">reset</span><span class="p">()</span>
+<span class="k">end</span>
 </code></pre></div>
 
-<h4>Notes</h4>
-<ul>
-<li>Define <code>FOR_DEBUG</code> preprocessor directive to enable error/warning/info control.</li>
-</ul>
+<p><code>err%format()</code> returns plain text without printing. Use <code>err%print()</code> for colored terminal output.
+Both use the same format. An empty diagnostic returns an empty string and prints nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check severity</td>
+<td><code>has_error()</code>, <code>has_warning()</code>, <code>has_info()</code></td>
+</tr>
+<tr>
+<td>Identify a diagnostic</td>
+<td><code>get_severity()</code>, <code>get_code()</code>, <code>get_category()</code></td>
+</tr>
+<tr>
+<td>Read the details</td>
+<td><code>get_message()</code>, <code>get_location()</code>, <code>get_suggestion()</code></td>
+</tr>
+</tbody>
+</table>
+<p>These queries and <code>format()</code> are pure. The text getters return fixed-length strings, so use <code>trim()</code> when concatenating them.
+The severity constants are <code>debug_none</code> (0), <code>debug_error</code> (1), <code>debug_warning</code> (2) and <code>debug_info</code> (3).
+<code>err%ok</code> is false for any recorded diagnostic, including warnings and information.
+Use <code>err%has_error()</code> when only errors should stop an operation. Without <code>FOR_DEBUG</code>, <code>set()</code> leaves the diagnostic empty.</p>
 <h3>Printing or Writing within Pure Procedures</h3>
 <p>To enable printing or writing within a pure procedure in Fortran, use the fordebug module.</p>
 <div class="codehilite"><pre><span></span><code><span class="k">use </span><span class="n">fordebug</span><span class="p">,</span><span class="w"> </span><span class="k">only</span><span class="p">:</span><span class="w"> </span><span class="n">pwrite</span>
 
 <span class="c">! within pure procedures</span>
-<span class="k">call </span><span class="n">pwrite</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="s1">&#39;hello!&#39;</span><span class="p">)</span>
+<span class="k">call </span><span class="n">pwrite</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="s1">'hello!'</span><span class="p">)</span>
 <span class="k">call </span><span class="n">pwrite</span><span class="p">(</span><span class="n">R0i32</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
-<span class="k">call </span><span class="n">pwrite</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="s1">&#39;x = &#39;</span><span class="p">,</span><span class="w"> </span><span class="n">R0r32</span><span class="o">=</span><span class="mi">1</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="k">format</span><span class="o">=</span><span class="s1">&#39;(a,f7.3)&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">file</span><span class="o">=</span><span class="s1">&#39;example/demo.txt&#39;</span><span class="p">,</span><span class="w"> </span><span class="nb">access</span><span class="o">=</span><span class="s1">&#39;append&#39;</span><span class="p">)</span>
+<span class="k">call </span><span class="n">pwrite</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="s1">'x = '</span><span class="p">,</span><span class="w"> </span><span class="n">R0r32</span><span class="o">=</span><span class="mi">1</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="k">format</span><span class="o">=</span><span class="s1">'(a,f7.3)'</span><span class="p">,</span><span class="w"> </span><span class="k">file</span><span class="o">=</span><span class="s1">'example/demo.txt'</span><span class="p">,</span><span class="w"> </span><span class="nb">access</span><span class="o">=</span><span class="s1">'append'</span><span class="p">)</span>
 </code></pre></div>
 
 <h4>Notes</h4>
@@ -173,7 +197,7 @@ you can easily include it by adding the following line to your <code>fpm.toml</c
 
 <h3>Running examples</h3>
 <p>To run all examples, execute the following command:</p>
-<div class="codehilite"><pre><span></span><code>fpm<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>--all<span class="w"> </span>--flag<span class="w"> </span><span class="s2">&quot;-DFOR_DEBUG&quot;</span>
+<div class="codehilite"><pre><span></span><code>fpm<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>--all<span class="w"> </span>--flag<span class="w"> </span><span class="s2">"-DFOR_DEBUG"</span>
 </code></pre></div>
 
 <h2>Status</h2>
@@ -193,58 +217,58 @@ you can easily include it by adding the following line to your <code>fpm.toml</c
 <tr>
 <td>ubuntu 24.04</td>
 <td><code>flang-new</code></td>
-<td style="text-align: right;">22.1.4</td>
+<td style="text-align: right;">22.1.8</td>
 <td style="text-align: center;">0.13.0 ✅</td>
-<td style="text-align: center;">4.3.2 ✅</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 <tr>
 <td>ubuntu 24.04</td>
 <td><code>gfortran</code></td>
 <td style="text-align: right;">15.2.0</td>
 <td style="text-align: center;">0.13.0 ✅</td>
-<td style="text-align: center;">4.3.2 ✅</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 <tr>
 <td>ubuntu 24.04</td>
 <td><code>ifx</code></td>
-<td style="text-align: right;">2026.0.0</td>
+<td style="text-align: right;">2026.1.0</td>
 <td style="text-align: center;">0.13.0 ✅</td>
-<td style="text-align: center;">4.3.2 ✅</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 <tr>
 <td>ubuntu 24.04</td>
 <td><code>nvfortran</code></td>
-<td style="text-align: right;">26.3</td>
+<td style="text-align: right;">26.5</td>
 <td style="text-align: center;">0.13.0 ✅</td>
-<td style="text-align: center;">4.3.2 ✅</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 <tr>
-<td>macos 15</td>
+<td>macos 26</td>
 <td><code>gfortran</code></td>
 <td style="text-align: right;">15.2.0</td>
 <td style="text-align: center;">0.13.0 ✅</td>
-<td style="text-align: center;">4.3.2 ✅</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 <tr>
 <td>windows 2025</td>
 <td><code>flang-new</code></td>
-<td style="text-align: right;">22.1.4</td>
+<td style="text-align: right;">22.1.8</td>
 <td style="text-align: center;">0.13.0 ✅</td>
-<td style="text-align: center;">4.3.2 ❌</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 <tr>
 <td>windows 2025</td>
 <td><code>gfortran</code></td>
 <td style="text-align: right;">15.2.0</td>
 <td style="text-align: center;">0.13.0 ✅</td>
-<td style="text-align: center;">4.3.2 ✅</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 <tr>
 <td>windows 2025</td>
 <td><code>ifx</code></td>
-<td style="text-align: right;">2026.0.0</td>
+<td style="text-align: right;">2026.1.0</td>
 <td style="text-align: center;">0.12.0 ✅</td>
-<td style="text-align: center;">4.3.2 ❌</td>
+<td style="text-align: center;">4.4.0 ✅</td>
 </tr>
 </tbody>
 </table>
@@ -291,7 +315,7 @@ If you find any issues or would like to suggest improvements, please open an iss
           <div class="col-xs-6 col-sm-3">
             <div>
               <h3>Source Files</h3>
-              <ul><li><a href='sourcefile/ewic_complex.f90.html'>ewic_complex.F90</a></li><li><a href='sourcefile/ewic_simple.f90.html'>ewic_simple.f90</a></li><li><a href='sourcefile/example_p.f90.html'>example_p.F90</a></li><li><a href='sourcefile/fordebug.f90.html'>fordebug.F90</a></li><li><a href='sourcefile/fordebug_smod.f90.html'>fordebug_smod.F90</a></li><li><a href='sourcefile/test1.f90.html'>test1.f90</a></li></ul>
+              <ul><li><a href='sourcefile/ewic_complex.f90.html'>ewic_complex.F90</a></li><li><a href='sourcefile/ewic_simple.f90.html'>ewic_simple.f90</a></li><li><a href='sourcefile/example_p.f90.html'>example_p.F90</a></li><li><a href='sourcefile/fordebug.f90.html'>fordebug.F90</a></li><li><a href='sourcefile/fordebug_smod.f90.html'>fordebug_smod.F90</a></li><li><a href='sourcefile/test1.f90.html'>test1.f90</a></li><li><a href='sourcefile/test_diagnostics.f90.html'>test_diagnostics.F90</a></li></ul>
             </div>
             <div>
               <ul>
@@ -313,7 +337,7 @@ If you find any issues or would like to suggest improvements, please open an iss
           <div class="col-xs-6 col-sm-3">
             <div>
               <h3>Procedures</h3>
-              <ul><li><a href='proc/debug_loc.html'>debug_loc</a></li><li><a href='proc/impure_timer_start.html'>impure_timer_start</a></li><li><a href='interface/impure_timer_start.html'>impure_timer_start</a></li><li><a href='proc/impure_timer_stop.html'>impure_timer_stop</a></li><li><a href='interface/impure_timer_stop.html'>impure_timer_stop</a></li><li><a href='proc/impure_write.html'>impure_write</a></li><li><a href='interface/impure_write.html'>impure_write</a></li><li><a href='proc/my_function.html'>my_function</a></li><li><a href='proc/my_subroutine.html'>my_subroutine</a></li><li><a href='proc/print_error.html'>print_error</a></li></ul>
+              <ul><li><a href='proc/check_empty.html'>check_empty</a></li><li><a href='proc/debug_loc.html'>debug_loc</a></li><li><a href='proc/format_diagnostic.html'>format_diagnostic</a></li><li><a href='proc/get_category.html'>get_category</a></li><li><a href='proc/get_code.html'>get_code</a></li><li><a href='proc/get_location.html'>get_location</a></li><li><a href='proc/get_message.html'>get_message</a></li><li><a href='proc/get_severity.html'>get_severity</a></li><li><a href='proc/get_suggestion.html'>get_suggestion</a></li><li><a href='proc/has_error.html'>has_error</a></li></ul>
             </div>
             <div>
               <ul>
@@ -348,7 +372,7 @@ If you find any issues or would like to suggest improvements, please open an iss
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-07-21T13:10:44.791991+0000             </p>
+ on 2026-12-17T21:04:54.497451+0000             </p>
           </div>
         </div>
         <br>
