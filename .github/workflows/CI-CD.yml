@@ -26,8 +26,8 @@ jobs:
         include:
         - {os: ubuntu-latest,  compiler: gfortran }
         - {os: ubuntu-latest,  compiler: ifx      }
-        # Conda packages Flang's intrinsic modules under the upstream target triple.
-        - {os: ubuntu-latest,  compiler: flang-new, flags: --target=x86_64-unknown-linux-gnu}
+        # Flang 23 ships intrinsic modules in the target-specific runtime package.
+        - &linux-flang {os: ubuntu-latest, compiler: flang-new, packages: flang-rt_linux-64, flags: --target=x86_64-unknown-linux-gnu}
         - {os: ubuntu-latest,  compiler: nvfortran}
         - {os: windows-latest, compiler: gfortran }
         - {os: windows-latest, compiler: ifx,      fpm-version: "0.12.0"}
@@ -39,6 +39,7 @@ jobs:
         uses: gha3mi/setup-fortran-conda@latest
         with:
           compiler: ${{ matrix.compiler }}
+          extra-packages: ${{ matrix.packages }}
           fpm-version: ${{ matrix.fpm-version }}
 
       - name: fpm test (debug)
@@ -71,7 +72,7 @@ jobs:
         include:
         - {os: ubuntu-latest,  compiler: gfortran }
         - {os: ubuntu-latest,  compiler: ifx      }
-        - {os: ubuntu-latest,  compiler: flang-new, flags: --target=x86_64-unknown-linux-gnu}
+        - *linux-flang
         - {os: ubuntu-latest,  compiler: nvfortran}
         - {os: windows-latest, compiler: gfortran }
         - {os: windows-latest, compiler: ifx      }
@@ -83,6 +84,7 @@ jobs:
         uses: gha3mi/setup-fortran-conda@latest
         with:
           compiler: ${{ matrix.compiler }}
+          extra-packages: ${{ matrix.packages }}
 
       - name: cmake test (debug)
         if: always()
