@@ -39,7 +39,7 @@ jobs:
 
       - name: fpm test (debug)
         if: always()
-        run: fpm test --compiler ${{ env.FPM_FC }} --profile debug --flag "-DFOR_DEBUG" --verbose
+        run: fpm test --compiler ${{ env.FPM_FC }} --profile debug --verbose
 
       - name: fpm test (release)
         if: always()
@@ -57,8 +57,6 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     name: ${{ matrix.os }}_${{ matrix.compiler }}_cmake
     runs-on: ${{ matrix.os }}
-    env:
-      FFLAGS: -DFOR_DEBUG
     strategy:
       fail-fast: false
       matrix:
@@ -81,21 +79,21 @@ jobs:
       - name: cmake test (debug)
         if: always()
         run: |
-          cmake -S . -B build/cmake/debug -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Debug -G Ninja -DFORDEBUG_BUILD_TESTS=ON
+          cmake -S . -B build/cmake/debug -DCMAKE_Fortran_FLAGS="-DFOR_DEBUG" -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Debug -G Ninja -DFORDEBUG_BUILD_TESTS=ON
           cmake --build build/cmake/debug --config Debug --verbose
           ctest --test-dir build/cmake/debug --output-on-failure -VV
 
       - name: cmake test (release)
         if: always()
         run: |
-          cmake -S . -B build/cmake/release -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Release -G Ninja -DFORDEBUG_BUILD_TESTS=ON
+          cmake -S . -B build/cmake/release -DCMAKE_Fortran_FLAGS="-DFOR_DEBUG" -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Release -G Ninja -DFORDEBUG_BUILD_TESTS=ON
           cmake --build build/cmake/release --config Release --verbose
           ctest --test-dir build/cmake/release --output-on-failure -VV
       
       - name: cmake install (static)
         if: always()
         run: |
-          cmake -S . -B build/cmake/static -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=. -G Ninja
+          cmake -S . -B build/cmake/static -DCMAKE_Fortran_FLAGS="-DFOR_DEBUG" -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=. -G Ninja
           cmake --build build/cmake/static --config Release
           cmake --install build/cmake/static --config Release --verbose
 
@@ -106,7 +104,7 @@ jobs:
       - name: cmake install (shared)
         if: always()
         run: |
-          cmake -S . -B build/cmake/shared -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_PREFIX=. -G Ninja
+          cmake -S . -B build/cmake/shared -DCMAKE_Fortran_FLAGS="-DFOR_DEBUG" -DCMAKE_Fortran_PREPROCESS=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_PREFIX=. -G Ninja
           cmake --build build/cmake/shared --config Release
           cmake --install build/cmake/shared --config Release --verbose
 
