@@ -15,10 +15,10 @@ module fordebug
    logical, parameter, private :: DEBUG_MODE = .false.
 #endif
 
-   integer, parameter, private :: NONE    = 0
-   integer, parameter, private :: ERROR   = 1
-   integer, parameter, private :: WARNING = 2
-   integer, parameter, private :: INFO    = 3
+   integer, parameter, public :: debug_none    = 0
+   integer, parameter, public :: debug_error   = 1
+   integer, parameter, public :: debug_warning = 2
+   integer, parameter, public :: debug_info    = 3
 
    integer, parameter, private :: MAX_LENGTH_CATEGORY   = 32
    integer, parameter, private :: MAX_LENGTH_MESSAGE    = 128
@@ -29,14 +29,24 @@ module fordebug
    type debug
       logical, private :: dbg = DEBUG_MODE                  !! debug mode flag
       logical :: ok = .true.                                  !! .true. means no error/warning/info
-      integer, private :: code = NONE                         !! error/warning/info code, 0=none
-      integer, private :: severity = NONE                     !! severity of the error, 0=none, 1=error, 2=warning, 3=info
-      character(MAX_LENGTH_CATEGORY), private :: category     !! category of error/warning/info
-      character(MAX_LENGTH_LOCATION), private :: location     !! location of error/warning/info
-      character(MAX_LENGTH_MESSAGE), private :: message       !! message of error/warning/info
-      character(MAX_LENGTH_SUGGESTION), private :: suggestion !! suggestion for error/warning/info
+      integer, private :: code = 0
+      integer, private :: severity = debug_none
+      character(MAX_LENGTH_CATEGORY), private :: category = ""
+      character(MAX_LENGTH_LOCATION), private :: location = ""
+      character(MAX_LENGTH_MESSAGE), private :: message = ""
+      character(MAX_LENGTH_SUGGESTION), private :: suggestion = ""
    contains
       procedure :: set
+      procedure :: get_code
+      procedure :: get_severity
+      procedure :: get_category
+      procedure :: get_message
+      procedure :: get_location
+      procedure :: get_suggestion
+      procedure :: has_error
+      procedure :: has_warning
+      procedure :: has_info
+      procedure :: format => format_diagnostic
       procedure :: print => print_error
       procedure :: reset
    end type debug
@@ -45,7 +55,7 @@ module fordebug
    interface
       !===============================================================================
       !> author: Seyed Ali Ghasemi
-#ifndef NOPURE_DEBUG
+#if !defined(NOPURE_DEBUG)
       pure module subroutine pwrite(&
 #else
       impure module subroutine pwrite(&
@@ -90,7 +100,7 @@ module fordebug
 
       !===============================================================================
       !> author: Seyed Ali Ghasemi
-#ifndef NOPURE_DEBUG
+#if !defined(NOPURE_DEBUG)
       pure module subroutine ptimer_start(t)
 #else
       impure module subroutine ptimer_start(t)
@@ -103,7 +113,7 @@ module fordebug
 
       !===============================================================================
       !> author: Seyed Ali Ghasemi
-#ifndef NOPURE_DEBUG
+#if !defined(NOPURE_DEBUG)
       pure module subroutine ptimer_stop(t, message)
 #else
       impure module subroutine ptimer_stop(t, message)
@@ -129,18 +139,68 @@ contains
       character(len=*), intent(in) :: location
       character(len=*), intent(in) :: suggestion
 
-      if (this%dbg) then
-         if (severity/=NONE .and. severity/=ERROR .and. severity/= WARNING .and. severity/=INFO) error stop "Invalid severity level"
-         this%severity = severity
-         this%code     = code
-         if (this%code /= NONE .or. this%severity /= NONE) this%ok = .false.
-         this%category   = trim(category)
-         this%message    = trim(message)
-         this%suggestion = trim(suggestion)
-         this%location   = trim(location)
+      if (.not. this%dbg) return
+      if (severity < debug_none .or. severity > debug_info) error stop "Invalid severity level"
+      if (severity == debug_none .and. code == 0) then
+         call this%reset()
+         return
       end if
+      this%ok         = .false.
+      this%severity   = severity
+      this%code       = code
+      this%category   = category
+      this%message    = message
+      this%suggestion = suggestion
+      this%location   = location
    end subroutine set
    !===============================================================================
+
+   !> The application-defined diagnostic code, or zero after reset.
+   pure elemental integer function get_code(this)
+      class(debug), intent(in) :: this
+      get_code = this%code
+   end function get_code
+
+   !> One of debug_none, debug_error, debug_warning or debug_info.
+   pure elemental integer function get_severity(this)
+      class(debug), intent(in) :: this
+      get_severity = this%severity
+   end function get_severity
+
+   pure elemental character(MAX_LENGTH_CATEGORY) function get_category(this)
+      class(debug), intent(in) :: this
+      get_category = this%category
+   end function get_category
+
+   pure elemental character(MAX_LENGTH_MESSAGE) function get_message(this)
+      class(debug), intent(in) :: this
+      get_message = this%message
+   end function get_message
+
+   pure elemental character(MAX_LENGTH_LOCATION) function get_location(this)
+      class(debug), intent(in) :: this
+      get_location = this%location
+   end function get_location
+
+   pure elemental character(MAX_LENGTH_SUGGESTION) function get_suggestion(this)
+      class(debug), intent(in) :: this
+      get_suggestion = this%suggestion
+   end function get_suggestion
+
+   pure elemental logical function has_error(this)
+      class(debug), intent(in) :: this
+      has_error = this%severity == debug_error
+   end function has_error
+
+   pure elemental logical function has_warning(this)
+      class(debug), intent(in) :: this
+      has_warning = this%severity == debug_warning
+   end function has_warning
+
+   pure elemental logical function has_info(this)
+      class(debug), intent(in) :: this
+      has_info = this%severity == debug_info
+   end function has_info
 
 
    !===============================================================================
@@ -158,8 +218,11 @@ contains
    !===============================================================================
    !> author: Seyed Ali Ghasemi
    !> license: BSD 3-Clause
-   impure subroutine print_error(this)
+   !> Return plain text by default, or an empty string when there is no diagnostic.
+   pure function format_diagnostic(this, color) result(line)
       class(debug), intent(in) :: this
+      logical, intent(in), optional :: color !! Include ANSI terminal colors when true.
+      character(:), allocatable :: line
       character(len=1) :: sev_letter
       character(len=*), parameter :: &
          ESC   = char(27), &
@@ -168,31 +231,50 @@ contains
          BLU   = ESC//"[34m", &
          GRY   = ESC//"[90m", &
          RST   = ESC//"[0m"
-      character(len=5)  :: color
+      character(len=5)  :: prefix, gray
+      character(len=4)  :: clear
       character(len=20) :: code_str
+      logical :: colored
+
+      if (.not. this%dbg .or. this%ok) then
+         line = ""
+         return
+      end if
+      select case (this%severity)
+       case (debug_error);   sev_letter = "E"; prefix = RED
+       case (debug_warning); sev_letter = "W"; prefix = YEL
+       case (debug_info);    sev_letter = "I"; prefix = BLU
+       case default;         sev_letter = "N"; prefix = GRY
+      end select
+
+      colored = .false.
+      if (present(color)) colored = color
+      gray = GRY
+      clear = RST
+      if (.not. colored) then
+         prefix = ""
+         gray = ""
+         clear = ""
+      end if
+
+      write(code_str,"(i0)") this%code
+      line = trim(prefix)//"["//sev_letter//trim(code_str)//"]"//trim(clear)
+      if (len_trim(this%location) > 0) then
+         line = line//" ("//trim(gray)//trim(this%location)//trim(clear)//")"
+      end if
+      if (len_trim(this%category) > 0) line = line//" "//trim(this%category)//":"
+      if (len_trim(this%message) > 0) line = line//" "//trim(this%message)
+      if (len_trim(this%suggestion) > 0) line = line//" ["//trim(this%suggestion)//"]"
+   end function format_diagnostic
+
+   !> Print a colored diagnostic to standard output.
+   impure subroutine print_error(this)
+      class(debug), intent(in) :: this
       character(:), allocatable :: line
 
-      if (this%dbg .and. .not. this%ok) then
-         select case (this%severity)
-          case (ERROR);   sev_letter = "E"; color = RED
-          case (WARNING); sev_letter = "W"; color = YEL
-          case (INFO);    sev_letter = "I"; color = BLU
-          case default;   sev_letter = "N"; color = GRY
-         end select
-
-         write(code_str,"(i0)") this%code
-
-         line = color//"["//sev_letter//trim(code_str)//"]"//RST//" " // &
-            "("//GRY//trim(this%location)//RST//") " // &
-            trim(this%category)//": " // &
-            trim(this%message)
-
-         if (len_trim(this%suggestion) > 0) then
-            line = line//" ["//trim(this%suggestion)//"]"
-         end if
-
-         write(*,"(a)") trim(line)
-      end if
+      if (.not. this%dbg .or. this%ok) return
+      line = this%format(color=.true.)
+      write(*,"(a)") line
    end subroutine print_error
    !===============================================================================
 
@@ -205,8 +287,8 @@ contains
 
       this%dbg        = DEBUG_MODE
       this%ok         = .true.
-      this%code       = NONE
-      this%severity   = NONE
+      this%code       = 0
+      this%severity   = debug_none
       this%category   = ""
       this%message    = ""
       this%location   = ""

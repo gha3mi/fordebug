@@ -8,39 +8,49 @@
 
 ## fpm dependency
 
-If you want to use `ForDebug` as a dependency in your own fpm project,
-you can easily include it by adding the following line to your `fpm.toml` file:
+Enable `FOR_DEBUG` on the dependency in your project's `fpm.toml` to record diagnostics.
 
 ```toml
 [dependencies]
-fordebug = {git="https://github.com/gha3mi/fordebug.git"}
+fordebug = { git = "https://github.com/gha3mi/fordebug.git", preprocess.cpp.macros = ["FOR_DEBUG"] }
 ```
 
 ## Usage
 
-### Error / Warning / Info Control
+### Reading diagnostics
 
 ```Fortran
-use fordebug, only: debug
+use fordebug, only: debug, debug_error
+implicit none
 
 type(debug) :: err
 
 call err%set(&
-  severity   = 1, &
+  severity   = debug_error, &
   code       = 100, &
   category   = "math", &
   message    = "division by zero", &
-  location   = my_module.f90:11, &
+  location   = "my_module.f90:11", &
   suggestion = "Check denominator for zero." )
 
-call err%print()
-
+if (err%has_error()) print '(a)', err%format()
 call err%reset()
+end
 ```
 
-#### Notes
+`err%format()` returns plain text without printing. Use `err%print()` for colored terminal output.
+Both use the same format. An empty diagnostic returns an empty string and prints nothing.
 
-- Define `FOR_DEBUG` preprocessor directive to enable error/warning/info control.
+| Purpose | Methods |
+|---|---|
+| Check severity | `has_error()`, `has_warning()`, `has_info()` |
+| Identify a diagnostic | `get_severity()`, `get_code()`, `get_category()` |
+| Read the details | `get_message()`, `get_location()`, `get_suggestion()` |
+
+These queries and `format()` are pure. The text getters return fixed-length strings, so use `trim()` when concatenating them.
+The severity constants are `debug_none` (0), `debug_error` (1), `debug_warning` (2) and `debug_info` (3).
+`err%ok` is false for any recorded diagnostic, including warnings and information.
+Use `err%has_error()` when only errors should stop an operation. Without `FOR_DEBUG`, `set()` leaves the diagnostic empty.
 
 ### Printing or Writing within Pure Procedures
 

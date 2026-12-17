@@ -49,6 +49,11 @@ name="test1"
 source-dir="test"
 main="test1.f90"
 
+[[test]]
+name = "test_diagnostics"
+source-dir = "test"
+main = "test_diagnostics.F90"
+
 
 [extra.ford]
 project             = "ForDebug"

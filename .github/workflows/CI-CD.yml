@@ -27,7 +27,7 @@ jobs:
         - {os: ubuntu-latest,  compiler: flang-new}
         - {os: ubuntu-latest,  compiler: nvfortran}
         - {os: windows-latest, compiler: gfortran }
-        - {os: windows-latest, compiler: ifx,      fpm-version: "0.12.0"}
+        - {os: windows-latest, compiler: ifx      }
         - {os: windows-latest, compiler: flang-new}
         - {os: macos-latest,   compiler: gfortran }
 
@@ -36,7 +36,6 @@ jobs:
         uses: gha3mi/setup-fortran-conda@latest
         with:
           compiler: ${{ matrix.compiler }}
-          fpm-version: ${{ matrix.fpm-version }}
 
       - name: fpm test (debug)
         if: always()

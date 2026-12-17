@@ -1,3 +1,16 @@
+## [v0.3.0](https://github.com/gha3mi/fordebug/compare/v0.2.1...v0.3.0) - 2026-12-17
+
+### Features
+
+* Inspect a diagnostic from a pure procedure with `has_error()`, `has_warning()` and `has_info()`. Named severity constants retain the existing numeric values.
+* Read the code, severity, category, message, location and suggestion without printing.
+* Use `format()` for plain text or `format(color=.true.)` for terminal colors. Both use the same formatting as `print()`.
+
+### Fixes
+
+* Initialize all diagnostic fields and clear the previous status when setting `debug_none` with code zero.
+* Omit empty fields from formatted messages and return an empty string after reset.
+
 ## [v0.2.1](https://github.com/gha3mi/fordebug/compare/v0.2.0...v0.2.1) - 2026-07-21
 
 
